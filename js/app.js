@@ -353,7 +353,7 @@
   <div class="demo-strip">
     <div class="demo-strip__left">
       <span class="demo-dot"></span>
-      Демо-режим · учебные данные · не для реальных платежей
+      Демо-данные
     </div>
     <button class="link-btn" type="button" @click="resetDemo">Сбросить</button>
   </div>
@@ -367,7 +367,7 @@
           <small>кабинет покупателя</small>
         </span>
       </div>
-      <span class="topbar__badge">Учебный прототип</span>
+      <span class="topbar__badge">Демо-прототип</span>
     </header>
 
     <section class="hero">
@@ -452,7 +452,7 @@
       <div class="card">
         <div class="card__head">
           <h2>Плательщик</h2>
-          <span class="muted">Учебные реквизиты</span>
+          <span class="muted">Демо-реквизиты</span>
         </div>
         <dl class="payer">
           <div><dt>Организация</dt><dd>{{ order.payer.name }}</dd></div>
@@ -460,7 +460,7 @@
           <div><dt>Адрес</dt><dd>{{ order.payer.address }}</dd></div>
           <div><dt>Email</dt><dd>{{ order.payer.email }}</dd></div>
         </dl>
-        <p class="fictional">Вымышленные учебные реквизиты. Не для реальных платежей.</p>
+        <p class="fictional">Вымышленные демо-реквизиты. Не для реальных платежей.</p>
       </div>
     </section>
 
@@ -516,7 +516,7 @@
               <td>
                 <template v-if="item.status === 'matched'">
                   <div class="supplier-name">{{ item.supplierName }}</div>
-                  <div class="sku">{{ item.supplierSku }} <span v-if="item.isMock" class="mock">демо</span></div>
+                  <div class="sku">{{ item.supplierSku }}</div>
                 </template>
                 <span v-else class="pending-inline">
                   <span class="chip chip--pending">Ожидает подбора</span>
@@ -550,7 +550,7 @@
           <h3>{{ item.clientName }}</h3>
           <div v-if="item.status === 'matched'" class="position-card__supplier">
             <span class="muted">Подобрано:</span> {{ item.supplierName }}
-            <div class="sku">{{ item.supplierSku }} <span v-if="item.isMock" class="mock">демо</span></div>
+            <div class="sku">{{ item.supplierSku }}</div>
           </div>
           <p v-else class="pending-text">Предложение ещё не готово. Позиция не включена в итог.</p>
           <div class="position-card__grid">
@@ -586,7 +586,7 @@
         </div>
         <div class="invoice-number">{{ order.invoice.number }}</div>
         <p class="muted">{{ invoice.label }}</p>
-        <p class="fictional">Учебный счёт. Не для реальных платежей.</p>
+        <p class="fictional">Демо-счёт. Не для реальных платежей.</p>
         <div class="invoice-actions">
           <button class="btn btn--primary" type="button" :disabled="!invoice.available" @click="downloadInvoice">
             <span class="material-icons">download</span> Скачать
@@ -643,7 +643,7 @@
     </section>
 
     <footer class="footer">
-      <span>plazma · учебный прототип кабинета покупателя</span>
+      <span>plazma · демо-прототип кабинета покупателя</span>
       <span>Заявка №{{ order.number }} · все реквизиты вымышлены</span>
     </footer>
   </main>
@@ -664,7 +664,7 @@
   </q-dialog>
 
   <div id="invoice-print" class="print-invoice" aria-hidden="true">
-    <h1>УЧЕБНЫЙ СЧЁТ</h1>
+    <h1>ДЕМО-СЧЁТ</h1>
     <p>{{ order.invoice.number }} / Заявка №{{ order.number }}</p>
     <p>ВЫМЫШЛЕННЫЕ ДАННЫЕ. НЕ ДЛЯ РЕАЛЬНЫХ ПЛАТЕЖЕЙ.</p>
     <p>Плательщик: {{ order.payer.name }}</p>
@@ -686,7 +686,7 @@
     </table>
     <p class="print-total">Итого к оплате: {{ totalText }}</p>
     <p v-if="pendingCount">Позиция {{ pendingIds }} ожидает подбора и не включена в итог.</p>
-    <p>Учебный документ / Вымышленные реквизиты / Не для реальных платежей</p>
+    <p>Демо-документ / Вымышленные реквизиты / Не для реальных платежей</p>
   </div>
 </div>
 `

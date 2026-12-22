@@ -1,4 +1,4 @@
-/* Учебные данные. Источник: misc/materials/order.json. */
+/* Демо-данные. Источник: misc/materials/order.json. */
 window.ORDER = {
   "number": "853933",
   "paymentStatus": "invoiced_unpaid",
@@ -7,20 +7,20 @@ window.ORDER = {
   "currency": "RUB",
   "totalKopecks": 13178600,
   "payer": {
-    "name": "ООО Учебный покупатель",
+    "name": "ООО Демо покупатель",
     "inn": "0000000000",
     "kpp": "000000000",
-    "address": "Учебный адрес, дом 0",
+    "address": "Демо адрес, дом 0",
     "email": "buyer@example.com",
     "isFictional": true,
-    "note": "Вымышленные учебные реквизиты. Не для реальных платежей."
+    "note": "Вымышленные демо-реквизиты. Не для реальных платежей."
   },
   "invoice": {
     "number": "DEMO-853933",
     "filename": "invoice-demo.pdf",
     "url": "./data/invoice-demo.pdf",
     "isTraining": true,
-    "note": "Учебный счёт. Не для реальных платежей."
+    "note": "Демо-счёт. Не для реальных платежей."
   },
   "items": [
     {

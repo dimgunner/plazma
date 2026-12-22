@@ -1,4 +1,4 @@
-/* Деньги: целые копейки, формат как в учебном PDF. */
+/* Деньги: целые копейки, формат как в демо-PDF. */
 window.Money = {
   format(kopecks) {
     if (kopecks == null) return "—";
