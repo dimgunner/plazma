@@ -1,4 +1,4 @@
-/* Демо-данные. Источник: misc/materials/order.json. */
+/* Demo data. Source: order.json. */
 window.ORDER = {
   "number": "853933",
   "paymentStatus": "invoiced_unpaid",
@@ -161,7 +161,7 @@ window.MOCK_MATCH_10 = {
   isMock: true
 };
 
-/* Полный счёт на 10 позиций: none | static | generated. */
+/* Full 10-position invoice: none | static | generated. */
 window.FULL_INVOICE = {
   mode: "static",
   url: "./data/invoice-demo-full.pdf"

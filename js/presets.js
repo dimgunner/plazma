@@ -1,4 +1,4 @@
-/* Демонстрационные состояния. Строятся только из BASE_ORDER. */
+/* Demo states. Built only from BASE_ORDER. */
 window.PRESETS = [
   {
     key: "received",

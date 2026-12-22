@@ -1,4 +1,4 @@
-/* Деньги: целые копейки, формат как в демо-PDF. */
+/* Money: integer kopecks, formatted like in the demo PDF. */
 window.Money = {
   format(kopecks) {
     if (kopecks == null) return "—";

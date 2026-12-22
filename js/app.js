@@ -29,6 +29,15 @@
       const advancedPayment = ref(order.value._payment);
 
       const available = computed(() => window.availablePresets());
+      const presetOptions = computed(() => {
+        const options = [];
+        if (!order.value._preset) {
+          options.push({ label: "Текущее состояние", value: "__current__", disable: true });
+        }
+        return options.concat(
+          available.value.map(preset => ({ label: preset.label, value: preset.key }))
+        );
+      });
       const processing = computed(() => window.PROCESSING[order.value._processing]);
       const paymentText = computed(() => window.paymentLabel(order.value));
       const action = computed(() => window.actionFor(order.value));
@@ -208,9 +217,14 @@
       }
 
       function selectPreset(key) {
+        if (!key || key === "__current__") return;
         activeTab.value = "all";
         search.value = "";
         commit(window.applyPreset(key));
+      }
+
+      function onPresetSelect(key) {
+        selectPreset(key);
       }
 
       function resetDemo() {
@@ -316,6 +330,7 @@
         advancedProcessing,
         advancedPayment,
         available,
+        presetOptions,
         processing,
         paymentText,
         action,
@@ -338,6 +353,7 @@
         stepClass,
         money,
         selectPreset,
+        onPresetSelect,
         resetDemo,
         applyAdvanced,
         primaryAction,
@@ -367,7 +383,20 @@
           <small>кабинет покупателя</small>
         </span>
       </div>
-      <span class="topbar__badge">Демо-прототип</span>
+      <q-select
+        class="topbar__demo"
+        :model-value="order._preset || '__current__'"
+        :options="presetOptions"
+        label="Демо-состояния"
+        outlined
+        rounded
+        dense
+        emit-value
+        map-options
+        hide-bottom-space
+        popup-content-class="topbar__demo-menu"
+        @update:model-value="onPresetSelect"
+      />
     </header>
 
     <section class="hero">

@@ -1,4 +1,4 @@
-/* Статусы и переходы. */
+/* Statuses and transitions. */
 window.PROCESSING = {
   received: {
     label: "Заявка получена",
