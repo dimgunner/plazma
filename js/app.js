@@ -1,5 +1,5 @@
 (function () {
-  const { createApp, ref, computed, watch, toRaw } = Vue;
+  const { createApp, ref, computed, watch, toRaw, onMounted } = Vue;
 
   function initialOrder() {
     const params = new URLSearchParams(window.location.search);
@@ -19,9 +19,123 @@
     return window.applyPreset(window.DEFAULT_PRESET);
   }
 
+  function liveConfig() {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      enabled: params.get("mode") === "live",
+      orderNumber: params.get("order") || "853933"
+    };
+  }
+
+  function emptyLiveOrder(number) {
+    return {
+      number,
+      payer: {
+        name: "Загрузка…",
+        inn: "—",
+        kpp: "—",
+        address: "—",
+        email: "—"
+      },
+      invoice: {
+        number: `DEMO-${number}`,
+        note: "Демо-счёт. Не для реальных платежей."
+      },
+      items: [],
+      processedCount: 0,
+      totalCount: 0,
+      currency: "RUB",
+      totalKopecks: null,
+      _preset: null,
+      _processing: "matching",
+      _payment: "not_invoiced",
+      _lastStep: "matching",
+      _invoiceMode: "none",
+      _invoiceLabel: "Загрузка счёта",
+      _invoiceUrl: null,
+      _live: true
+    };
+  }
+
+  function mapApiOrder(data) {
+    const items = (data.items || []).map(item => ({
+      id: item.id,
+      clientName: item.clientName,
+      supplierName: item.supplierName,
+      supplierSku: item.supplierSku,
+      quantity: item.quantity,
+      unit: item.unit,
+      unitPriceKopecks: item.unitPriceKopecks,
+      lineTotalKopecks: item.lineTotalKopecks,
+      shippingEta: item.shippingEta,
+      status: item.status,
+      isMock: !!item.isMock
+    }));
+    const invoice = data.invoice || {};
+    const available = !!invoice.available;
+    const kind = available ? invoice.kind : "none";
+    return {
+      number: data.number,
+      payer: data.payer || {},
+      invoice: {
+        number: invoice.number || `DEMO-${data.number}`,
+        filename: available
+          ? `invoice-${invoice.number}${invoice.kind === "full" ? "-full" : ""}.pdf`
+          : "invoice-demo.pdf",
+        url: invoice.downloadUrl || null,
+        note: "Демо-счёт. Не для реальных платежей."
+      },
+      items,
+      processedCount: data.processedCount,
+      totalCount: data.totalCount,
+      currency: data.currency,
+      totalKopecks: data.totalKopecks,
+      _preset: null,
+      _processing: data.processingStatus,
+      _payment: data.paymentStatus,
+      _lastStep: data.lastStep || data.processingStatus,
+      _invoiceMode: kind,
+      _invoiceLabel: invoice.label || "Счёт ещё не выставлен",
+      _invoiceUrl: invoice.downloadUrl || null,
+      _live: true
+    };
+  }
+
+  async function apiRequest(url, options) {
+    const requestOptions = Object.assign(
+      { credentials: "same-origin", headers: {} },
+      options || {}
+    );
+    if (requestOptions.body && !requestOptions.headers["Content-Type"]) {
+      requestOptions.headers["Content-Type"] = "application/json";
+    }
+    const response = await fetch(url, requestOptions);
+    let data = null;
+    try {
+      data = await response.json();
+    } catch (error) {
+      data = null;
+    }
+    if (!response.ok) {
+      const message = data && data.message ? data.message : `Ошибка API (${response.status})`;
+      const error = new Error(message);
+      error.code = data && data.code;
+      throw error;
+    }
+    return data;
+  }
+
   const App = {
     setup() {
-      const order = ref(initialOrder());
+      const config = liveConfig();
+      const liveMode = ref(config.enabled);
+      const liveOrderNumber = ref(config.orderNumber);
+      const liveLoading = ref(config.enabled);
+      const liveError = ref("");
+      const history = ref([]);
+      const order = ref(config.enabled
+        ? emptyLiveOrder(config.orderNumber)
+        : initialOrder());
       const activeTab = ref("all");
       const search = ref("");
       const previewOpen = ref(false);
@@ -112,6 +226,25 @@
         .map(([value, item]) => ({ value, label: item.label })));
 
       const invoice = computed(() => {
+        if (order.value._live) {
+          if (!order.value._invoiceUrl || order.value._invoiceMode === "none") {
+            return {
+              available: false,
+              href: null,
+              filename: null,
+              kind: "none",
+              label: order.value._invoiceLabel || "Счёт ещё не выставлен"
+            };
+          }
+          return {
+            available: true,
+            href: order.value._invoiceUrl,
+            filename: order.value.invoice.filename,
+            kind: "api",
+            label: order.value._invoiceLabel
+          };
+        }
+
         const mode = order.value._invoiceMode;
         if (mode === "none") {
           return {
@@ -216,7 +349,67 @@
         window.Money.validate(order.value);
       }
 
+      function orderApiUrl(suffix) {
+        return `/api/v1/orders/${encodeURIComponent(liveOrderNumber.value)}/${suffix || ""}`;
+      }
+
+      async function loadHistory() {
+        if (!liveMode.value) return;
+        try {
+          const data = await apiRequest(orderApiUrl("history/"));
+          history.value = Array.isArray(data) ? data : (data && data.results) || [];
+        } catch (error) {
+          history.value = [];
+        }
+      }
+
+      async function applyLiveOrder(data) {
+        order.value = mapApiOrder(data);
+        syncAdvanced();
+        window.Money.validate(order.value);
+      }
+
+      async function refreshLive() {
+        if (!liveMode.value) return;
+        liveLoading.value = true;
+        try {
+          const data = await apiRequest(orderApiUrl());
+          await applyLiveOrder(data);
+          liveError.value = "";
+          await loadHistory();
+        } catch (error) {
+          liveError.value = error.message || "Не удалось загрузить заявку из API";
+          notify(liveError.value, "negative");
+        } finally {
+          liveLoading.value = false;
+        }
+      }
+
+      async function liveAction(path, body, successMessage, extraHeaders) {
+        if (!liveMode.value) return;
+        liveLoading.value = true;
+        try {
+          const headers = Object.assign({}, extraHeaders || {});
+          const options = { method: "POST", headers };
+          if (body !== undefined) {
+            options.body = JSON.stringify(body);
+          }
+          const data = await apiRequest(orderApiUrl(path), options);
+          await applyLiveOrder(data);
+          await loadHistory();
+          notify(successMessage);
+        } catch (error) {
+          notify(error.message || "Не удалось выполнить действие", "negative");
+        } finally {
+          liveLoading.value = false;
+        }
+      }
+
       function selectPreset(key) {
+        if (liveMode.value) {
+          notify("В live-режиме демо-состояния недоступны.", "info");
+          return;
+        }
         if (!key || key === "__current__") return;
         activeTab.value = "all";
         search.value = "";
@@ -228,11 +421,20 @@
       }
 
       function resetDemo() {
+        if (liveMode.value) {
+          refreshLive();
+          return;
+        }
         selectPreset(window.DEFAULT_PRESET);
         notify("Демо сброшено к состоянию «Подбор 9/10».");
       }
 
       function applyAdvanced() {
+        if (liveMode.value) {
+          notify("В live-режиме статусы меняются только через API.", "info");
+          syncAdvanced();
+          return;
+        }
         const next = window.applyState(advancedProcessing.value, advancedPayment.value);
         if (!next) {
           notify("Такая комбинация статусов недоступна в этом прототипе.", "warning");
@@ -243,6 +445,10 @@
       }
 
       function confirmOffer() {
+        if (liveMode.value) {
+          liveAction("confirm/", undefined, "Предложение подтверждено. Теперь можно оплатить счёт.");
+          return;
+        }
         const next = structuredClone(toRaw(order.value));
         next._processing = "confirmed";
         next._preset = "confirmed";
@@ -256,11 +462,31 @@
       }
 
       function requestChanges() {
+        if (liveMode.value) {
+          liveAction(
+            "request-changes/",
+            { reason: "Запрос изменений из кабинета покупателя" },
+            "Запрос изменений отправлен менеджеру. Заявка вернулась в подбор."
+          );
+          return;
+        }
         commit(window.applyPreset("matching"));
         notify("Запрос изменений отправлен менеджеру. Заявка вернулась в подбор.");
       }
 
       function pay() {
+        if (liveMode.value) {
+          const key = window.crypto && window.crypto.randomUUID
+            ? window.crypto.randomUUID()
+            : String(Date.now());
+          liveAction(
+            "pay/",
+            undefined,
+            "Демо: оплата отмечена. Реальная оплата не производится.",
+            { "Idempotency-Key": key }
+          );
+          return;
+        }
         const next = structuredClone(toRaw(order.value));
         next._payment = "paid";
         next.paymentStatus = "paid";
@@ -270,6 +496,10 @@
       }
 
       function accept() {
+        if (liveMode.value) {
+          liveAction("accept/", undefined, "Демо: товар принят, заявка завершена.");
+          return;
+        }
         commit(window.applyPreset("completed"));
         notify("Демо: товар принят, заявка завершена.");
       }
@@ -319,6 +549,31 @@
         window.print();
       }
 
+      function formatHistoryTime(value) {
+        if (!value) return "";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return value;
+        return date.toLocaleString("ru-RU", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      }
+
+      function historyStatusLabel(entry, code) {
+        if (!code) return "—";
+        if (entry.axis === "processing") {
+          return (window.PROCESSING[code] || {}).label || code;
+        }
+        return (window.PAYMENT[code] || {}).label || code;
+      }
+
+      onMounted(() => {
+        if (liveMode.value) refreshLive();
+      });
+
       watch(order, value => window.Money.validate(value), { deep: true });
       window.Money.validate(order.value);
 
@@ -329,6 +584,10 @@
         previewOpen,
         advancedProcessing,
         advancedPayment,
+        liveMode,
+        liveLoading,
+        liveError,
+        history,
         available,
         presetOptions,
         processing,
@@ -352,6 +611,9 @@
         stepState,
         stepClass,
         money,
+        refreshLive,
+        formatHistoryTime,
+        historyStatusLabel,
         selectPreset,
         onPresetSelect,
         resetDemo,
@@ -369,9 +631,9 @@
   <div class="demo-strip">
     <div class="demo-strip__left">
       <span class="demo-dot"></span>
-      Демо-данные
+      {{ liveMode ? 'Live API' : 'Демо-данные' }}
     </div>
-    <button class="link-btn" type="button" @click="resetDemo">Сбросить</button>
+    <button class="link-btn" type="button" @click="resetDemo">{{ liveMode ? 'Обновить' : 'Сбросить' }}</button>
   </div>
 
   <main class="page">
@@ -384,6 +646,7 @@
         </span>
       </div>
       <q-select
+        v-if="!liveMode"
         class="topbar__demo"
         :model-value="order._preset || '__current__'"
         :options="presetOptions"
@@ -397,6 +660,7 @@
         popup-content-class="topbar__demo-menu"
         @update:model-value="onPresetSelect"
       />
+      <span v-else class="topbar__live muted">Live API · заявка {{ order.number }}</span>
     </header>
 
     <section class="hero">
@@ -438,8 +702,8 @@
         <p>{{ action.text }}</p>
       </div>
       <div class="action__buttons">
-        <button class="btn btn--primary" type="button" @click="primaryAction">{{ action.primary }}</button>
-        <button v-if="action.secondary" class="btn btn--ghost" type="button" @click="requestChanges">{{ action.secondary }}</button>
+        <button class="btn btn--primary" type="button" :disabled="liveLoading" @click="primaryAction">{{ action.primary }}</button>
+        <button v-if="action.secondary" class="btn btn--ghost" type="button" :disabled="liveLoading" @click="requestChanges">{{ action.secondary }}</button>
       </div>
     </section>
 
@@ -632,7 +896,26 @@
         </p>
       </div>
 
-      <div class="card demo-card">
+      <div v-if="liveMode" class="card live-card">
+        <div class="card__head">
+          <h2>История статусов</h2>
+          <span class="muted">Live API</span>
+        </div>
+        <p v-if="liveError" class="fictional">{{ liveError }}</p>
+        <div v-if="history.length" class="history-list">
+          <div v-for="entry in history" :key="entry.id" class="history-item">
+            <div class="history-item__top">
+              <strong>{{ entry.axis === 'processing' ? 'Обработка' : 'Оплата' }}</strong>
+              <span class="muted">{{ formatHistoryTime(entry.createdAt) }}</span>
+            </div>
+            <div>{{ historyStatusLabel(entry, entry.fromStatus) }} → {{ historyStatusLabel(entry, entry.toStatus) }}</div>
+            <div v-if="entry.reason" class="muted">{{ entry.reason }}</div>
+          </div>
+        </div>
+        <p v-else class="muted">Записей истории пока нет.</p>
+        <p class="demo-note">Live-режим: данные из PostgreSQL, действия сохраняются на сервере.</p>
+      </div>
+      <div v-else class="card demo-card">
         <div class="card__head">
           <h2>Демо-состояния</h2>
           <span class="muted">Один клик</span>

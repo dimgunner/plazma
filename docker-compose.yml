@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-plazma}
+      POSTGRES_USER: ${POSTGRES_USER:-plazma}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-plazma}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-plazma} -d ${POSTGRES_DB:-plazma}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    environment:
+      DB_ENGINE: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-plazma}
+      POSTGRES_USER: ${POSTGRES_USER:-plazma}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-plazma}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-plazma-secret-key}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-0}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
+      PLAZMA_DEMO_MODE: ${PLAZMA_DEMO_MODE:-1}
+      PDF_FONT_DIR: /usr/share/fonts/truetype/dejavu
+      DEMO_BUYER_PASSWORD: ${DEMO_BUYER_PASSWORD:-demo-buyer-password}
+      DEMO_MANAGER_PASSWORD: ${DEMO_MANAGER_PASSWORD:-demo-manager-password}
+    ports:
+      - "${WEB_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - media_data:/app/backend/media
+      - static_data:/app/backend/staticfiles
+
+volumes:
+  postgres_data:
+  media_data:
+  static_data:
