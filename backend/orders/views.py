@@ -1,4 +1,5 @@
 from django.http import FileResponse
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
@@ -78,6 +79,7 @@ class OrderInvoiceView(APIView):
 
 
 class OrderInvoicePdfView(APIView):
+    @xframe_options_sameorigin
     def get(self, request, number):
         order = get_order(number)
         authorize_read(request, order)

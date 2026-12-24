@@ -28,6 +28,7 @@ class ApiFlowTests(TestCase):
         pdf_response = self.client.get("/api/v1/orders/853933/invoice.pdf")
         self.assertEqual(pdf_response.status_code, 200)
         self.assertEqual(pdf_response["Content-Type"], "application/pdf")
+        self.assertEqual(pdf_response["X-Frame-Options"], "SAMEORIGIN")
         self.assertTrue(b"".join(pdf_response.streaming_content).startswith(b"%PDF"))
 
         payload = {
