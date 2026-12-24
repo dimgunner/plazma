@@ -54,15 +54,17 @@ class OrderAdmin(admin.ModelAdmin):
     actions = ["action_complete_matching", "action_mark_paid", "action_ship", "action_cancel"]
 
     def save_formset(self, request, form, formset, change):
+        super().save_formset(request, form, formset, change)
         if formset.model is not OrderItem:
-            return super().save_formset(request, form, formset, change)
+            return
         order = form.instance
+        changed_forms = []
         for inline_form in formset.forms:
             cleaned = getattr(inline_form, "cleaned_data", None)
-            if not cleaned or cleaned.get("DELETE"):
+            if not cleaned or cleaned.get("DELETE") or not inline_form.has_changed():
                 continue
-            if not inline_form.instance.pk or not inline_form.has_changed():
-                continue
+            changed_forms.append((inline_form, cleaned))
+        for inline_form, cleaned in changed_forms:
             payload = {
                 "status": cleaned.get("match_status", "matched"),
                 "supplierName": cleaned.get("supplier_name"),
