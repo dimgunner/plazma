@@ -1,7 +1,7 @@
 /* Money: integer kopecks, formatted like in the demo PDF. */
 window.Money = {
   format(kopecks) {
-    if (kopecks == null) return "—";
+    if (kopecks == null) return "-";
     const value = new Intl.NumberFormat("ru-RU", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2

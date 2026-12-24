@@ -32,7 +32,7 @@ window.PRESETS = [
   },
   {
     key: "offer_ready",
-    label: "Все 10/10 — проверьте",
+    label: "Все 10/10 - проверьте",
     processing: "offer_ready",
     payment: "invoiced_unpaid",
     matchCount: 10,
@@ -42,7 +42,7 @@ window.PRESETS = [
   },
   {
     key: "confirmed",
-    label: "Подтверждено — оплатите",
+    label: "Подтверждено - оплатите",
     processing: "confirmed",
     payment: "invoiced_unpaid",
     matchCount: 10,
@@ -52,7 +52,7 @@ window.PRESETS = [
   },
   {
     key: "shipped",
-    label: "Оплачено — в отгрузке",
+    label: "Оплачено - в отгрузке",
     processing: "shipped",
     payment: "paid",
     matchCount: 10,

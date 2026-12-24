@@ -1,6 +1,6 @@
 def format_amount(kopecks):
     if kopecks is None:
-        return "—"
+        return "-"
     value = int(kopecks)
     sign = "-" if value < 0 else ""
     value = abs(value)
@@ -11,7 +11,7 @@ def format_amount(kopecks):
 
 def format_kopecks(kopecks):
     if kopecks is None:
-        return "—"
+        return "-"
     return f"{format_amount(kopecks)} руб."
 
 

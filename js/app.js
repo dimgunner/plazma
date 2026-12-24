@@ -32,10 +32,10 @@
       number,
       payer: {
         name: "Загрузка…",
-        inn: "—",
-        kpp: "—",
-        address: "—",
-        email: "—"
+        inn: "-",
+        kpp: "-",
+        address: "-",
+        email: "-"
       },
       invoice: {
         number: `DEMO-${number}`,
@@ -195,10 +195,10 @@
 
       const pendingSummary = computed(() => {
         if (pendingCount.value === 1) {
-          return `Позиция ${pendingIds.value} не включена в итог — ожидает подбора. Итог может измениться.`;
+          return `Позиция ${pendingIds.value} не включена в итог - ожидает подбора. Итог может измениться.`;
         }
         if (pendingCount.value > 1) {
-          return `Позиции ${pendingIds.value} не включены в итог — ожидают подбора. Итог может измениться.`;
+          return `Позиции ${pendingIds.value} не включены в итог - ожидают подбора. Итог может измениться.`;
         }
         return "";
       });
@@ -563,7 +563,7 @@
       }
 
       function historyStatusLabel(entry, code) {
-        if (!code) return "—";
+        if (!code) return "-";
         if (entry.axis === "processing") {
           return (window.PROCESSING[code] || {}).label || code;
         }
@@ -817,9 +817,9 @@
                 </span>
               </td>
               <td class="num">{{ item.quantity }} {{ item.unit }}</td>
-              <td class="num">{{ item.status === 'matched' ? money(item.unitPriceKopecks) : '—' }}</td>
-              <td class="num strong">{{ item.status === 'matched' ? money(item.lineTotalKopecks) : '—' }}</td>
-              <td class="eta">{{ item.status === 'matched' ? item.shippingEta : '—' }}</td>
+              <td class="num">{{ item.status === 'matched' ? money(item.unitPriceKopecks) : '-' }}</td>
+              <td class="num strong">{{ item.status === 'matched' ? money(item.lineTotalKopecks) : '-' }}</td>
+              <td class="eta">{{ item.status === 'matched' ? item.shippingEta : '-' }}</td>
             </tr>
             <tr v-if="!filteredItems.length">
               <td colspan="7" class="empty">Ничего не найдено.</td>
@@ -848,9 +848,9 @@
           <p v-else class="pending-text">Предложение ещё не готово. Позиция не включена в итог.</p>
           <div class="position-card__grid">
             <div><span>Кол-во</span><strong>{{ item.quantity }} {{ item.unit }}</strong></div>
-            <div><span>Цена</span><strong>{{ item.status === 'matched' ? money(item.unitPriceKopecks) : '—' }}</strong></div>
-            <div><span>Сумма</span><strong>{{ item.status === 'matched' ? money(item.lineTotalKopecks) : '—' }}</strong></div>
-            <div><span>Отгрузка</span><strong>{{ item.status === 'matched' ? item.shippingEta : '—' }}</strong></div>
+            <div><span>Цена</span><strong>{{ item.status === 'matched' ? money(item.unitPriceKopecks) : '-' }}</strong></div>
+            <div><span>Сумма</span><strong>{{ item.status === 'matched' ? money(item.lineTotalKopecks) : '-' }}</strong></div>
+            <div><span>Отгрузка</span><strong>{{ item.status === 'matched' ? item.shippingEta : '-' }}</strong></div>
           </div>
         </article>
         <div v-if="!filteredItems.length" class="empty">Ничего не найдено.</div>

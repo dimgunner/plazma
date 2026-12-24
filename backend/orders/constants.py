@@ -10,8 +10,8 @@ PROCESSING_ORDER = [
 PROCESSING_LABELS = {
     "received": "Заявка получена",
     "matching": "Подбираем товары",
-    "offer_ready": "Предложение готово — проверьте",
-    "confirmed": "Подтверждено — готовим к отгрузке",
+    "offer_ready": "Предложение готово - проверьте",
+    "confirmed": "Подтверждено - готовим к отгрузке",
     "shipped": "Отгружено",
     "completed": "Завершено",
     "cancelled": "Отменено",

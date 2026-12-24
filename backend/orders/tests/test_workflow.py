@@ -25,7 +25,7 @@ class MoneyTests(TestCase):
         self.assertEqual(format_kopecks(13178600), "131 786,00 руб.")
         self.assertEqual(format_kopecks(18138600), "181 386,00 руб.")
         self.assertEqual(format_kopecks(0), "0,00 руб.")
-        self.assertEqual(format_kopecks(None), "—")
+        self.assertEqual(format_kopecks(None), "-")
         self.assertEqual(format_amount(203800), "2 038,00")
 
 
